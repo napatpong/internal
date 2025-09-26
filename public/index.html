@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MS SQL Server Version Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .success {
+            background-color: #d5f4e6;
+            border: 1px solid #27ae60;
+            color: #27ae60;
+        }
+
+        .error {
+            background-color: #fadbd8;
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .info-table th,
+        .info-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .info-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .info-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background-color: #27ae60;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background-color: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .connection-online {
+            background-color: #d5f4e6;
+            color: #27ae60;
+            border: 1px solid #27ae60;
+        }
+
+        .connection-offline {
+            background-color: #fadbd8;
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .btn {
+                display: block;
+                width: 100%;
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗄️ MS SQL Server Version Checker</h1>
+            <p>Node.js application with self-signed certificate support</p>
+        </div>
+
+        <div class="card">
+            <h2>🔗 Connection Status</h2>
+            <div id="connectionStatus" class="connection-status connection-offline">
+                <span class="status-indicator status-offline"></span>
+                <span>Checking connection...</span>
+            </div>
+            <button class="btn" onclick="testConnection()">Test Connection</button>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>📊 SQL Server Version Information</h2>
+                <button class="btn" onclick="getVersion()">Get Version Info</button>
+                <div id="versionResult" class="result" style="display: none;"></div>
+            </div>
+
+            <div class="card">
+                <h2>🗃️ Database Information</h2>
+                <button class="btn" onclick="getDatabases()">List Databases</button>
+                <div id="databaseResult" class="result" style="display: none;"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>⚙️ Server Health</h2>
+            <button class="btn" onclick="getHealth()">Check Health</button>
+            <div id="healthResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let connectionOnline = false;
+
+        // Test database connection
+        async function testConnection() {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            const statusDiv = document.getElementById('connectionStatus');
+            const statusIndicator = statusDiv.querySelector('.status-indicator');
+            const statusText = statusDiv.querySelector('span:last-child');
+            
+            button.innerHTML = '<div class="loading"></div>Testing...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/test-connection');
+                const data = await response.json();
+                
+                if (data.success) {
+                    connectionOnline = true;
+                    statusDiv.className = 'connection-status connection-online';
+                    statusIndicator.className = 'status-indicator status-online';
+                    statusText.textContent = 'Connected to SQL Server';
+                } else {
+                    throw new Error(data.error || 'Connection failed');
+                }
+            } catch (error) {
+                connectionOnline = false;
+                statusDiv.className = 'connection-status connection-offline';
+                statusIndicator.className = 'status-indicator status-offline';
+                statusText.textContent = 'Connection failed: ' + error.message;
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // Get SQL Server version information
+        async function getVersion() {
+            const button = event.target;
+            const resultDiv = document.getElementById('versionResult');
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '<div class="loading"></div>Loading...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/version');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const info = data.data;
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>SQL Server Version Details</h3>
+                        <table class="info-table">
+                            <tr><th>Full Version</th><td>${info.FullVersion}</td></tr>
+                            <tr><th>Product Version</th><td>${info.ProductVersion}</td></tr>
+                            <tr><th>Product Level</th><td>${info.ProductLevel}</td></tr>
+                            <tr><th>Edition</th><td>${info.Edition}</td></tr>
+                            <tr><th>Server Name</th><td>${info.ServerName}</td></tr>
+                            <tr><th>Machine Name</th><td>${info.MachineName}</td></tr>
+                            <tr><th>Instance Name</th><td>${info.InstanceName || 'Default Instance'}</td></tr>
+                            <tr><th>Collation</th><td>${info.Collation}</td></tr>
+                            <tr><th>Current Date/Time</th><td>${new Date(info.CurrentDateTime).toLocaleString()}</td></tr>
+                        </table>
+                        <p><strong>Retrieved at:</strong> ${new Date(data.timestamp).toLocaleString()}</p>
+                    `;
+                } else {
+                    throw new Error(data.error || 'Failed to get version');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p><strong>Failed to retrieve version information:</strong></p>
+                    <p>${error.message}</p>
+                `;
+            } finally {
+                resultDiv.style.display = 'block';
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // Get database list
+        async function getDatabases() {
+            const button = event.target;
+            const resultDiv = document.getElementById('databaseResult');
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '<div class="loading"></div>Loading...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/api/databases');
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    let tableHTML = `
+                        <h3>User Databases (${data.count} found)</h3>
+                        <table class="info-table">
+                            <thead>
+                                <tr>
+                                    <th>Database Name</th>
+                                    <th>Database ID</th>
+                                    <th>Create Date</th>
+                                    <th>Collation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    
+                    data.data.forEach(db => {
+                        tableHTML += `
+                            <tr>
+                                <td>${db.DatabaseName}</td>
+                                <td>${db.DatabaseId}</td>
+                                <td>${new Date(db.CreateDate).toLocaleDateString()}</td>
+                                <td>${db.Collation}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tableHTML += `
+                            </tbody>
+                        </table>
+                        <p><strong>Retrieved at:</strong> ${new Date(data.timestamp).toLocaleString()}</p>
+                    `;
+                    
+                    resultDiv.innerHTML = tableHTML;
+                } else {
+                    throw new Error(data.error || 'Failed to get databases');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p><strong>Failed to retrieve database list:</strong></p>
+                    <p>${error.message}</p>
+                `;
+            } finally {
+                resultDiv.style.display = 'block';
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // Get server health
+        async function getHealth() {
+            const button = event.target;
+            const resultDiv = document.getElementById('healthResult');
+            const originalText = button.innerHTML;
+            
+            button.innerHTML = '<div class="loading"></div>Loading...';
+            button.disabled = true;
+            
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `
+                    <h3>Server Health Status</h3>
+                    <table class="info-table">
+                        <tr><th>Status</th><td>${data.status}</td></tr>
+                        <tr><th>Node.js Version</th><td>${data.version}</td></tr>
+                        <tr><th>Uptime</th><td>${Math.floor(data.uptime / 60)} minutes</td></tr>
+                        <tr><th>Memory Usage (RSS)</th><td>${Math.round(data.memory.rss / 1024 / 1024)} MB</td></tr>
+                        <tr><th>Memory Usage (Heap)</th><td>${Math.round(data.memory.heapUsed / 1024 / 1024)} MB</td></tr>
+                        <tr><th>Timestamp</th><td>${new Date(data.timestamp).toLocaleString()}</td></tr>
+                    </table>
+                `;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p><strong>Failed to get health status:</strong></p>
+                    <p>${error.message}</p>
+                `;
+            } finally {
+                resultDiv.style.display = 'block';
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+
+        // Auto-test connection on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(testConnection, 1000);
+        });
+    </script>
+</body>
+</html>

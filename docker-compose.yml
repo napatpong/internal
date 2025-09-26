@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  mssql-version-checker:
+    build: .
+    container_name: mssql-version-checker
+    restart: unless-stopped
+    ports:
+      - "3000:3000"   # HTTP (redirects to HTTPS)
+      - "8443:8443"   # HTTPS
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HTTPS_PORT=8443
+      - DB_SERVER=${DB_SERVER:-localhost}
+      - DB_PORT=${DB_PORT:-1433}
+      - DB_USER=${DB_USER:-sa}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_DATABASE=${DB_DATABASE:-master}
+      - DB_ENCRYPT=${DB_ENCRYPT:-false}
+    volumes:
+      - ./ssl:/app/ssl:ro           # SSL certificates
+      - ./logs:/app/logs            # Application logs
+      - ./.env:/app/.env:ro         # Environment configuration
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const https = require('https'); const options = { hostname: 'localhost', port: 8443, path: '/health', rejectUnauthorized: false }; const req = https.request(options, (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('error', () => process.exit(1)); req.end();"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: mssql-checker-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - mssql-version-checker
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+# Uncomment to add volumes for persistent data
+# volumes:
+#   ssl-certs:
+#   app-logs:
